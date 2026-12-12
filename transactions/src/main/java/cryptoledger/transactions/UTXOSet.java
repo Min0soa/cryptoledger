@@ -51,6 +51,15 @@ public final class UTXOSet {
         return new UTXOSet(utxos);
     }
 
+    /** Publie l'état validé d'une branche sans détacher les portefeuilles de cet objet. */
+    public void replaceWith(UTXOSet validated) {
+        Map<OutPoint, TransactionOutput> snapshot = validated.getAll();
+        synchronized (this) {
+            utxos.clear();
+            utxos.putAll(snapshot);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Mise à jour
     // ------------------------------------------------------------------
@@ -80,6 +89,15 @@ public final class UTXOSet {
 
     /** Valide une transaction et donne la raison d'un éventuel refus. */
     public synchronized ValidationResult validate(Transaction tx) {
+        try {
+            return validateTransaction(tx);
+        } catch (ArithmeticException e) {
+            // Un total hors limites invalide le paiement sans interrompre la liaison TCP.
+            return ValidationResult.refus("somme des montants trop élevée");
+        }
+    }
+
+    private ValidationResult validateTransaction(Transaction tx) {
         if (tx == null) {
             return ValidationResult.refus("transaction nulle");
         }

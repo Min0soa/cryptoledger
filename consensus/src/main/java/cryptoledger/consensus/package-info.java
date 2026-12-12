@@ -1,6 +1,6 @@
 /**
  * Module 4 — Consensus et minage (preuve de travail, ajustement de la difficulté,
- * double dépense). Partie de Zineb : à compléter.
+ * double dépense). Partie de Zineb.
  *
  * <p>Points d'accroche prévus dans les modules 2 et 3 :</p>
  * <ul>
