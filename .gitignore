@@ -7,3 +7,30 @@ target/
 .settings/
 .vscode/
 donnees/
+
+# Archives, fichiers générés et temporaires
+*.zip
+*.jar
+*.war
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+tmp/
+temp/
+.github/modernize/
+.DS_Store
+Thumbs.db
+
+# Supports de cours et documents personnels
+[Cc]ours/
+[Rr]evision/
+[Rr]évision/
+*.pdf
+*.ppt
+*.pptx
+/Comprendre_CryptoLedger.md
+/Guide_Demo_Zineb.md
+/Rapport_Partie_Zineb.md

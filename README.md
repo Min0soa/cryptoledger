@@ -3,6 +3,8 @@
 IFT605 / IFT713 — Systèmes répartis et multi-agents, Automne 2026.
 Java 21, Maven 3.9, JUnit 5. Aucune bibliothèque Bitcoin externe.
 
+Les cinq modules obligatoires sont terminés. Les 57 tests JUnit couvrent les modules et le scénario intégré.
+
 ## Structure
 
 ```
@@ -10,9 +12,9 @@ cryptoledger-parent/
 ├── crypto/         Module 1 : SHA-256, engagement, ECDSA, adresses Base58     (Minosoa)
 ├── transactions/   Module 3 : UTXO, transactions, script P2PKH                 (Minosoa)
 ├── blockchain/     Module 2 : arbre de Merkle, blocs, chaîne tamper-evident     (Minosoa)
-├── consensus/      Module 4 : preuve de travail, difficulté, double dépense     (Zineb, à compléter)
-├── network/        Module 5 : portefeuille (Minosoa) + nœuds P2P/gossip         (Zineb, à compléter)
-└── demo/           Scénario intégré à 3 nœuds                                   (Zineb, à compléter)
+├── consensus/      Module 4 : preuve de travail, difficulté, double dépense     (Zineb)
+├── network/        Module 5 : portefeuille (Minosoa) + nœuds P2P/gossip         (Zineb)
+└── demo/           Trois nœuds puis synchronisation du quatrième                                   (Zineb)
 ```
 
 Le module `blockchain` dépend de `transactions`, car un bloc contient des transactions.
@@ -40,7 +42,7 @@ mvn -q -pl blockchain exec:java -Dexec.mainClass=cryptoledger.blockchain.Fondati
 | 3 — Transactions | `OutPoint`, `TransactionInput`, `TransactionOutput`, `Transaction`, `UTXOSet`, `Script`, `ScriptInterpreter` | `UTXOSetTest` (10), `ScriptInterpreterTest` (4) |
 | 5.2 — Portefeuille | `Wallet`, `TransactionBroadcaster`, `InsufficientFundsException` | `WalletTest` (7) |
 
-### Choix de conception (à reprendre dans le rapport)
+### Choix de conception
 
 - **Courbe P-256 (JCA standard)** plutôt que secp256k1 : permise par l'énoncé, aucune dépendance supplémentaire.
 - **Adresse = Base58(SHA-256(pk))**, comme demandé. `OP_HASH160` utilise la même fonction
@@ -61,12 +63,23 @@ mvn -q -pl blockchain exec:java -Dexec.mainClass=cryptoledger.blockchain.Fondati
 - **`UTXOSet.validate`** donne la raison d'un refus (utile pour les journaux de la démo :
   « double dépense », « signature invalide », etc.).
 
-## Points d'accroche pour Zineb
+## Partie de Zineb
 
-- **Minage** : `block.getHeader().setNonce(n)`, puis `block.computeHash().startsWith("0".repeat(d))`.
-- **Récompense** : `Transaction.coinbase(adresseMineur, 50 * Transaction.SATOSHIS_PER_BTC, hauteur)`.
-- **Validation d'un bloc** : appliquer ses transactions sur `utxoSet.copy()` avec `validate`/`addTransaction`.
-- **Chaîne concurrente** : `Blockchain.isValidChain(listeDeBlocs)` ; la règle de la chaîne la plus longue reste à ajouter.
-- **Portefeuille ↔ nœud** : `wallet.setBroadcaster(tx -> node.broadcastTransaction(tx));`
-- **Réseau** : `Transaction`, `Block` et `BlockHeader` sont `Serializable`.
-- **Thread-safety** : `UTXOSet`, `Blockchain` et `Wallet` ont des méthodes synchronisées.
+- Module 4 — Miner et Consensus, 5 tests.
+- Module 5.1 — Node, 5 tests TCP et de synchronisation.
+- Module 5.3 — CryptoLedgerDemo et DoubleSpendDemo, 3 tests de démonstration.
+
+## Démonstration complète sous PowerShell
+
+Depuis la racine du dépôt, laisser les ports locaux 6001 à 6004 libres pour les tests et la démonstration.
+
+```powershell
+mvn test
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$cp = "crypto/target/classes;transactions/target/classes;blockchain/target/classes;consensus/target/classes;network/target/classes;demo/target/classes"
+java "-Dstdout.encoding=UTF-8" -cp $cp cryptoledger.demo.CryptoLedgerDemo --tout
+```
+
+Avec `--tout`, la commande enchaîne les démonstrations de Minosoa, la simulation de double dépense et le scénario réseau.
+Sans cette option, elle lance uniquement le scénario réseau. Les quatre nœuds doivent retrouver les mêmes trois blocs et cinq UTXO.
+Le réseau fonctionne sur la boucle locale et conserve ses données en mémoire.
